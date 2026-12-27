@@ -1,0 +1,13 @@
+*.app/
+.DS_Store
+build/
+dist/
+*.dmg
+*.mp4
+*.log
+instances/
+frpc/
+frp-config.json
+frpc.ini
+.env
+__pycache__/
