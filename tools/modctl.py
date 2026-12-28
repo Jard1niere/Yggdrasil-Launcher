@@ -40,7 +40,7 @@ def _resolve_server_dir() -> Path:
 
 SERVER_DIR = _resolve_server_dir()
 MODS_DIR = SERVER_DIR / "mods"
-UA = "Yggdrasil-CLI/2.0.3 (macOS)"
+UA = "Yggdrasil-CLI/2.1.0 (macOS)"
 
 
 def fetch_json(url: str):

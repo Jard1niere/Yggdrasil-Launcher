@@ -192,7 +192,7 @@ final class VersionManager: ObservableObject {
         }
         var request = URLRequest(url: url)
         request.timeoutInterval = 25
-        request.setValue("Yggdrasil/2.0 (macOS)", forHTTPHeaderField: "User-Agent")
+        request.setValue("Yggdrasil/2.1 (macOS)", forHTTPHeaderField: "User-Agent")
         let (data, response) = try await PanelHTTP.data(for: request)
         if let http = response as? HTTPURLResponse, !(200...299).contains(http.statusCode) {
             throw NSError(domain: "Yggdrasil", code: http.statusCode,

@@ -28,7 +28,7 @@ cp "$ROOT/Resources/"{Silver-0.png,AppIcon.icns} "$STATUS/Resources/"
 echo "==> compiling SwiftUI app"
 swiftc "${options[@]}" "${shared[@]}" \
   App.swift ValuePicker.swift PanelHTTP.swift ServerController.swift VersionManager.swift InstalledCore.swift SourceManager.swift \
-  ModManager.swift WorldManager.swift PlayerManager.swift PlayerSkin.swift Moderation.swift ConsoleText.swift SettingsStore.swift Design.swift Relic.swift SilverRenderer.swift Exhibit.swift ContentView.swift \
+  ModManager.swift WorldManager.swift PlayerManager.swift PlayerTime.swift PlayerSkin.swift Moderation.swift ConsoleText.swift SettingsStore.swift Design.swift Relic.swift SilverRenderer.swift Exhibit.swift ContentView.swift \
   ModsView.swift SourcesView.swift PlayersView.swift WorldSettingsView.swift FrpManager.swift \
   FrpSettingsView.swift ServerIconManager.swift -o "$CONTENTS/MacOS/Yggdrasil"
 cp "$ROOT/Info.plist" "$CONTENTS/Info.plist"

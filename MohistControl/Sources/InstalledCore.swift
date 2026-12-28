@@ -179,6 +179,7 @@ struct ServerInstance: Identifiable, Hashable {
     let name: String
     let path: URL
     let coreTitle: String
+    var mcVersion: String? = nil
 
     static let instancesRoot = URL(fileURLWithPath: NSHomeDirectory())
         .appendingPathComponent("Developer/MinecraftServer/instances", isDirectory: true)
@@ -201,7 +202,8 @@ struct ServerInstance: Identifiable, Hashable {
                 id: url.path,
                 name: url.lastPathComponent,
                 path: url,
-                coreTitle: active?.title ?? ""
+                coreTitle: active?.title ?? "",
+                mcVersion: active?.mcVersion
             ))
         }
         result.sort {

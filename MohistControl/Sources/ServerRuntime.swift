@@ -68,13 +68,20 @@ struct ServerRoster {
         return text.hasPrefix("Done (") || text.hasPrefix("Mohist 启动成功啦")
     }
 
+    static func playerEvent(in message: String) -> (name: String, joined: Bool)? {
+        let text = message.last == "." || message.last == "。" ? message.dropLast() : message[...]
+        for (marker, joining) in [(" joined the game", true), (" left the game", false),
+                                  ("加入了游戏", true), ("离开了游戏", false), ("退出了游戏", false)] where text.hasSuffix(marker) {
+            let name = String(text.dropLast(marker.count)).trimmingCharacters(in: .whitespaces)
+            return validName(name) ? (name, joining) : nil
+        }
+        return nil
+    }
+
     mutating func consume(_ line: String) {
         let text = Self.message(line)
-        for (marker, joining) in [(" joined the game", true), (" left the game", false),
-                                  ("加入了游戏", true), ("离开了游戏", false)] where text.hasSuffix(marker) {
-            let name = String(text.dropLast(marker.count)).trimmingCharacters(in: .whitespaces)
-            guard Self.validName(name) else { return }
-            names[name.lowercased()] = joining ? name : nil
+        if let event = Self.playerEvent(in: text) {
+            names[event.name.lowercased()] = event.joined ? event.name : nil
             return
         }
         // Vanilla's list command is authoritative even when the public ping samples only 12 players.

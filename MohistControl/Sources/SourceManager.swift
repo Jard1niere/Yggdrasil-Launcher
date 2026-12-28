@@ -373,7 +373,7 @@ final class SourceManager: ObservableObject {
     private func downloadFile(url: URL, to destination: URL, expectedSHA256: String?) async throws {
         var request = URLRequest(url: url)
         request.timeoutInterval = 60
-        request.setValue("Yggdrasil/2.0 (macOS)", forHTTPHeaderField: "User-Agent")
+        request.setValue("Yggdrasil/2.1 (macOS)", forHTTPHeaderField: "User-Agent")
         let (tmp, response) = try await PanelHTTP.download(for: request)
         if let http = response as? HTTPURLResponse, !(200...299).contains(http.statusCode) {
             throw SourceError.message("下载失败：HTTP \(http.statusCode)")
@@ -406,7 +406,7 @@ final class SourceManager: ObservableObject {
     private func fetchData(_ url: URL) async throws -> Data {
         var request = URLRequest(url: url)
         request.timeoutInterval = 12
-        request.setValue("Yggdrasil/2.0 (macOS)", forHTTPHeaderField: "User-Agent")
+        request.setValue("Yggdrasil/2.1 (macOS)", forHTTPHeaderField: "User-Agent")
         let (data, response) = try await PanelHTTP.data(for: request)
         if let http = response as? HTTPURLResponse, !(200...299).contains(http.statusCode) {
             throw SourceError.message("HTTP \(http.statusCode)")

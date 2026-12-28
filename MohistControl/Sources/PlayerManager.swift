@@ -28,8 +28,10 @@ final class PlayerManager: ObservableObject {
     @Published var bannerIsError = false
     @Published var busy = false
     @Published private(set) var restoresNames = false
+    @Published private(set) var sessions: [String: PlayerSession] = [:]
 
     private weak var controller: ServerController?
+    private let sessionLog = PlayerSessionLog()
     private var configuredDir: String = ""
     private var pending: [String: PendingUnban] = [:]
     private var tasks: [String: Task<Void, Never>] = [:]
@@ -58,6 +60,7 @@ final class PlayerManager: ObservableObject {
             return
         }
         configuredDir = dir
+        sessions = [:]
         restoresNames = SkinIdentity.restoresNames(in: controller.serverDir)
         tasks.values.forEach { $0.cancel() }
         tasks.removeAll()
@@ -67,6 +70,20 @@ final class PlayerManager: ObservableObject {
     }
 
     // MARK: - Roster
+
+    func refreshSessions(controller: ServerController) async {
+        guard let start = controller.startedAt else {
+            if !sessions.isEmpty { sessions = [:] }
+            return
+        }
+        guard !controller.players.isEmpty || !sessions.isEmpty else { return }
+        let dir = controller.serverDir
+        let log = ServerLogReader.url(in: dir, managed: controller.isServerHostManaged)
+        let online = Set(controller.players.map { $0.lowercased() })
+        let result = await sessionLog.read(log, startedAt: start, online: online)
+        guard !Task.isCancelled, controller.serverDir == dir, controller.startedAt == start else { return }
+        if sessions != result { sessions = result }
+    }
 
     func refresh(controller: ServerController) {
         let dir = controller.serverDir
@@ -318,10 +335,32 @@ final class PlayerManager: ObservableObject {
 
     // Mohist can clear usercache.json during startup. Forge keeps a separate
     // UUID index, including profiles that never played in this world.
+    private nonisolated static func forgeProfiles(in dir: URL) -> [String: String] {
+        guard let data = try? Data(contentsOf: dir.appendingPathComponent("usernamecache.json")),
+              let names = try? JSONDecoder().decode([String: String].self, from: data) else { return [:] }
+        return names
+    }
+
+    // A stats file can outlive both the player's cache entry and their .dat file.
+    nonisolated static func namesByUUID(in dir: URL) -> [UUID: String] {
+        var names: [UUID: String] = [:]
+        for filename in ["banned-players.json", "whitelist.json", "ops.json", "usercache.json"] {
+            for row in readArray(dir.appendingPathComponent(filename)) {
+                guard let value = row["uuid"] as? String, let id = UUID(uuidString: value),
+                      let name = row["name"] as? String, ServerRoster.validName(name) else { continue }
+                names[id] = name
+            }
+        }
+        for (key, name) in forgeProfiles(in: dir) {
+            if let id = UUID(uuidString: key), names[id] == nil, ServerRoster.validName(name) { names[id] = name }
+        }
+        return names
+    }
+
     private static func profiles(in dir: URL) -> [[String: Any]] {
         let cached = readArray(dir.appendingPathComponent("usercache.json"))
-        guard let data = try? Data(contentsOf: dir.appendingPathComponent("usernamecache.json")),
-              let forgeNames = try? JSONDecoder().decode([String: String].self, from: data) else { return cached }
+        let forgeNames = forgeProfiles(in: dir)
+        guard !forgeNames.isEmpty else { return cached }
         let properties = ServerProperties.read(url: dir.appendingPathComponent("server.properties"))
         let world = dir.appendingPathComponent(properties["level-name"] ?? "world")
         let playerdata = world.appendingPathComponent("playerdata")
@@ -413,7 +452,7 @@ final class PlayerManager: ObservableObject {
         return dateFormatter.date(from: s)
     }
 
-    private static func readArray(_ url: URL) -> [[String: Any]] {
+    private nonisolated static func readArray(_ url: URL) -> [[String: Any]] {
         guard let data = try? Data(contentsOf: url),
               let obj = try? JSONSerialization.jsonObject(with: data) else { return [] }
         if let arr = obj as? [[String: Any]] { return arr }
